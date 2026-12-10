@@ -361,11 +361,90 @@ async def handle_stream(request: web.Request) -> web.StreamResponse:
     if upstream is None:
         return web.json_response({"error": "Stream service unavailable"}, status=502)
 
+    ct = upstream.headers.get("Content-Type", "application/octet-stream")
+
+    # Se lo stream MP4 è H.265/HEVC (non supportato in MSE da Chrome/Tesla), transcodifica al volo in H.264
+    if kind == "mp4" and ("hvc1" in ct.lower() or "hev1" in ct.lower()):
+        logging.info(f"Transcoding H.265 -> H.264 al volo per {cam_id}")
+        proc = await asyncio.create_subprocess_exec(
+            "ffmpeg",
+            "-loglevel", "error",
+            "-fflags", "+nobuffer+discardcorrupt",
+            "-flags", "low_delay",
+            "-f", "mp4",
+            "-i", "pipe:0",
+            "-an",
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-tune", "zerolatency",
+            "-profile:v", "baseline",
+            "-level", "3.1",
+            "-pix_fmt", "yuv420p",
+            "-vf", "scale='min(1280,iw)':-2",
+            "-f", "mp4",
+            "-movflags", "frag_keyframe+empty_moov+default_base_moof",
+            "pipe:1",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+
+        response = web.StreamResponse(
+            status=200,
+            headers={
+                "Content-Type": 'video/mp4; codecs="avc1.42E01F"',
+                "Cache-Control": "no-cache, no-store",
+                "Access-Control-Allow-Origin": "*",
+            },
+        )
+        await response.prepare(request)
+
+        async def feed_stdin():
+            try:
+                async for chunk in upstream.content.iter_chunked(32768):
+                    if proc.stdin is None or proc.stdin.is_closing():
+                        break
+                    proc.stdin.write(chunk)
+                    await proc.stdin.drain()
+            except Exception:
+                pass
+            finally:
+                try:
+                    if proc.stdin and not proc.stdin.is_closing():
+                        proc.stdin.close()
+                except Exception:
+                    pass
+                upstream.close()
+
+        feeder = asyncio.create_task(feed_stdin())
+        try:
+            while proc.stdout:
+                out = await proc.stdout.read(32768)
+                if not out:
+                    break
+                await response.write(out)
+        except (ConnectionResetError, asyncio.CancelledError):
+            pass
+        except Exception as e:
+            logging.debug(f"Transcode stream chiuso ({cam_id}): {e}")
+        finally:
+            feeder.cancel()
+            upstream.close()
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            try:
+                await proc.wait()
+            except Exception:
+                pass
+        return response
+
     response = web.StreamResponse(
         status=upstream.status,
         reason=upstream.reason,
         headers={
-            "Content-Type": upstream.headers.get("Content-Type", "application/octet-stream"),
+            "Content-Type": ct,
             "Cache-Control": "no-cache, no-store",
             "Access-Control-Allow-Origin": "*",
         },
