@@ -1,6 +1,6 @@
 name: "Tesla Portal Bridge"
-description: "Micro-bridge + Cloudflare Tunnel dedicato per il Portale Tesla (Cancelli, Allarme, Termostato, Telecamere)"
-version: "1.2.0"
+description: "Micro-bridge + Cloudflare Tunnel auto-sync dedicato per il Portale Tesla (Cancelli, Allarme, Termostato, Telecamere)"
+version: "1.3.0"
 slug: "tesla_portal_bridge"
 init: false
 startup: "application"
@@ -17,6 +17,7 @@ options:
   bridge_secret: ""
   video_token_secret: ""
   cloudflare_tunnel_token: ""
+  portal_register_url: ""
   entities_json: "{}"
   cameras_json: "[]"
 schema:
@@ -25,5 +26,6 @@ schema:
   bridge_secret: password
   video_token_secret: password
   cloudflare_tunnel_token: password?
+  portal_register_url: str?
   entities_json: str
   cameras_json: str
