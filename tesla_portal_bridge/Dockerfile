@@ -2,7 +2,7 @@ FROM python:3.12-alpine
 
 ARG BUILD_ARCH=amd64
 
-RUN apk add --no-cache curl ca-certificates jq \
+RUN apk add --no-cache curl ca-certificates jq ffmpeg \
     && if [ "$BUILD_ARCH" = "aarch64" ]; then CF_ARCH="arm64"; else CF_ARCH="amd64"; fi \
     && curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${CF_ARCH}" -o /usr/local/bin/cloudflared \
     && chmod +x /usr/local/bin/cloudflared
