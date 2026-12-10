@@ -1,0 +1,29 @@
+name: "Tesla Portal Bridge"
+description: "Micro-bridge + Cloudflare Tunnel dedicato per il Portale Tesla (Cancelli, Allarme, Termostato, Telecamere)"
+version: "1.2.0"
+slug: "tesla_portal_bridge"
+init: false
+startup: "application"
+boot: "auto"
+arch:
+  - amd64
+  - aarch64
+homeassistant_api: true
+ports:
+  8765/tcp: 8765
+options:
+  port: 8765
+  go2rtc_url: ""
+  bridge_secret: ""
+  video_token_secret: ""
+  cloudflare_tunnel_token: ""
+  entities_json: "{}"
+  cameras_json: "[]"
+schema:
+  port: int
+  go2rtc_url: str
+  bridge_secret: password
+  video_token_secret: password
+  cloudflare_tunnel_token: password?
+  entities_json: str
+  cameras_json: str
