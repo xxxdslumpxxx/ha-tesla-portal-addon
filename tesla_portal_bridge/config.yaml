@@ -1,6 +1,6 @@
 name: "Tesla Portal Bridge"
 description: "Micro-bridge + Cloudflare Tunnel auto-sync dedicato per il Portale Tesla (Cancelli, Allarme, Termostato, Telecamere)"
-version: "1.4.1"
+version: "1.4.3"
 slug: "tesla_portal_bridge"
 init: false
 startup: "application"
